@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.DrainageCodeMapper">
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.DrainageCode">
+        INSERT INTO t_drainage_code (id, code, type, user_id, session_id, product_id, expire_time, max_use, used_count, status)
+        VALUES (#{id}, #{code}, #{type}, #{userId}, #{sessionId}, #{productId}, #{expireTime}, #{maxUse}, 0, 1)
+    </insert>
+</mapper>

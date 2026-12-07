@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.MerchantUserMapper">
+
+    <resultMap id="MerchantMap" type="com.miyvtianjianh.entity.MerchantUser">
+        <id property="id" column="id"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="username" column="username"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="realName" column="real_name"/>
+        <result property="role" column="role"/>
+        <result property="status" column="status"/>
+        <result property="lastLoginTime" column="last_login_time"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="MerchantMap">
+        SELECT * FROM t_merchant_user WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="selectByUsername" resultMap="MerchantMap">
+        SELECT * FROM t_merchant_user WHERE username = #{username} AND deleted = 0
+    </select>
+
+    <select id="selectByShopAndUser" resultMap="MerchantMap">
+        SELECT * FROM t_merchant_user WHERE shop_id = #{shopId} AND id = #{userId} AND deleted = 0
+    </select>
+
+    <update id="updateLastLoginTime">
+        UPDATE t_merchant_user
+        SET last_login_time = NOW(3),
+            updated_time = NOW(3)
+        WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.UserAddressMapper">
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.UserAddress" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_user_address (id, user_id, receiver_name, phone_cipher, phone_mask, region, detail, is_default, deleted)
+        VALUES (#{id}, #{userId}, #{receiverName}, #{phoneCipher}, #{phoneMask}, #{region}, #{detail}, #{isDefault}, 0)
+    </insert>
+    <update id="update" parameterType="com.miyvtianjianh.entity.UserAddress">
+        UPDATE t_user_address
+        <set>
+            <if test="receiverName != null">receiver_name = #{receiverName},</if>
+            <if test="phoneCipher != null">phone_cipher = #{phoneCipher},</if>
+            <if test="phoneMask != null">phone_mask = #{phoneMask},</if>
+            <if test="region != null">region = #{region},</if>
+            <if test="detail != null">detail = #{detail},</if>
+            <if test="isDefault != null">is_default = #{isDefault},</if>
+        </set>
+        WHERE id = #{id} AND user_id = #{userId} AND deleted = 0
+    </update>
+    <update id="softDelete">
+        UPDATE t_user_address SET deleted = #{now} WHERE id = #{id} AND user_id = #{userId} AND deleted = 0
+    </update>
+    <update id="clearDefault">
+        UPDATE t_user_address SET is_default = 0 WHERE user_id = #{userId} AND deleted = 0
+    </update>
+</mapper>

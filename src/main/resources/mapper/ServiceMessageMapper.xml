@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.ServiceMessageMapper">
+
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.ServiceMessage">
+        INSERT INTO t_service_message (id, user_id, shop_id, role, content, handled, created_time)
+        VALUES (#{id}, #{userId}, #{shopId}, #{role}, #{content}, #{handled}, #{createdTime})
+    </insert>
+
+    <select id="listByUser" resultType="com.miyvtianjianh.entity.ServiceMessage">
+        SELECT * FROM t_service_message
+        WHERE user_id = #{userId} AND shop_id = #{shopId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="listByShop" resultType="com.miyvtianjianh.entity.ServiceMessage">
+        SELECT * FROM t_service_message
+        WHERE shop_id = #{shopId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="countUnhandled" resultType="int">
+        SELECT COUNT(*) FROM t_service_message
+        WHERE shop_id = #{shopId} AND role = 'user' AND handled = 0
+    </select>
+
+    <update id="markHandled">
+        UPDATE t_service_message SET handled = 1
+        WHERE shop_id = #{shopId} AND role = 'user' AND handled = 0
+    </update>
+
+    <update id="markHandledByUser">
+        UPDATE t_service_message SET handled = 1
+        WHERE user_id = #{userId} AND shop_id = #{shopId} AND role = 'user' AND handled = 0
+    </update>
+
+    <select id="listConversations" resultType="java.util.LinkedHashMap">
+        SELECT m.user_id AS user_id,
+               COUNT(*) AS message_count,
+               SUM(CASE WHEN m.role = 'user' AND m.handled = 0 THEN 1 ELSE 0 END) AS unread_count,
+               MAX(m.created_time) AS last_time,
+               (SELECT m2.content FROM t_service_message m2
+                WHERE m2.shop_id = #{shopId} AND m2.user_id = m.user_id
+                ORDER BY m2.id DESC LIMIT 1) AS last_content,
+               (SELECT m2.role FROM t_service_message m2
+                WHERE m2.shop_id = #{shopId} AND m2.user_id = m.user_id
+                ORDER BY m2.id DESC LIMIT 1) AS last_role
+        FROM t_service_message m
+        WHERE m.shop_id = #{shopId}
+        GROUP BY m.user_id
+        ORDER BY MAX(m.created_time) DESC
+    </select>
+
+    <select id="listByUserInShop" resultType="com.miyvtianjianh.entity.ServiceMessage">
+        SELECT * FROM t_service_message
+        WHERE user_id = #{userId} AND shop_id = #{shopId}
+        ORDER BY id ASC
+    </select>
+
+    <update id="markHandledByUserInShop">
+        UPDATE t_service_message SET handled = 1
+        WHERE user_id = #{userId} AND shop_id = #{shopId} AND role = 'user' AND handled = 0
+    </update>
+
+</mapper>

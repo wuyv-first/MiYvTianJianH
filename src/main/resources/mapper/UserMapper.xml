@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.UserMapper">
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_user (id, phone_hash, phone_cipher, phone_mask, wechat_openid, nickname, avatar, sweet_pref, ice_pref, save_chat, status, version, deleted)
+        VALUES (#{id}, #{phoneHash}, #{phoneCipher}, #{phoneMask}, #{wechatOpenid}, #{nickname}, #{avatar}, #{sweetPref}, #{icePref}, #{saveChat}, #{status}, 0, 0)
+    </insert>
+    <update id="update" parameterType="com.miyvtianjianh.entity.User">
+        UPDATE t_user
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="sweetPref != null">sweet_pref = #{sweetPref},</if>
+            <if test="icePref != null">ice_pref = #{icePref},</if>
+            <if test="saveChat != null">save_chat = #{saveChat},</if>
+            version = version + 1,
+        </set>
+        WHERE id = #{id} AND version = #{version} AND deleted = 0
+    </update>
+</mapper>

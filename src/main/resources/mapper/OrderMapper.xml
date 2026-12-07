@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.OrderMapper">
+
+    <resultMap id="OrderMap" type="com.miyvtianjianh.entity.OrderInfo">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="userId" column="user_id"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="discountAmount" column="discount_amount"/>
+        <result property="userCouponId" column="user_coupon_id"/>
+        <result property="deliveryFee" column="delivery_fee"/>
+        <result property="payAmount" column="pay_amount"/>
+        <result property="deliveryType" column="delivery_type"/>
+        <result property="addressId" column="address_id"/>
+        <result property="receiverName" column="receiver_name"/>
+        <result property="receiverPhoneCipher" column="receiver_phone_cipher"/>
+        <result property="receiverPhoneMask" column="receiver_phone_mask"/>
+        <result property="receiverAddress" column="receiver_address"/>
+        <result property="appointmentTime" column="appointment_time"/>
+        <result property="remark" column="remark"/>
+        <result property="idempotentToken" column="idempotent_token"/>
+        <result property="status" column="status"/>
+        <result property="expireTime" column="expire_time"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="cancelTime" column="cancel_time"/>
+        <result property="cancelReason" column="cancel_reason"/>
+        <result property="stockReleased" column="stock_released"/>
+        <result property="refundedAmount" column="refunded_amount"/>
+        <result property="refundingAmount" column="refunding_amount"/>
+        <result property="soldCounted" column="sold_counted"/>
+        <result property="version" column="version"/>
+        <result property="deleted" column="deleted"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+    </resultMap>
+
+    <sql id="Cols">
+        id, order_no, user_id, shop_id, total_amount, discount_amount,
+        user_coupon_id, delivery_fee, pay_amount, delivery_type, address_id,
+        receiver_name, receiver_phone_cipher, receiver_phone_mask, receiver_address, appointment_time,
+        remark, idempotent_token, status, expire_time, pay_time, cancel_time,
+        cancel_reason, stock_released, refunded_amount, refunding_amount,
+        sold_counted, version, deleted, created_time, updated_time
+    </sql>
+
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.OrderInfo">
+        INSERT INTO t_order_info
+        (id, order_no, user_id, shop_id, total_amount, discount_amount,
+         user_coupon_id, delivery_fee, pay_amount, delivery_type, address_id,
+         receiver_name, receiver_phone_cipher, receiver_phone_mask, receiver_address, appointment_time,
+         remark, idempotent_token, status, expire_time, pay_time, cancel_time,
+         cancel_reason, stock_released, refunded_amount, refunding_amount,
+         sold_counted, version, deleted)
+        VALUES
+        (#{id}, #{orderNo}, #{userId}, #{shopId}, #{totalAmount}, #{discountAmount},
+         #{userCouponId}, #{deliveryFee}, #{payAmount}, #{deliveryType}, #{addressId},
+         #{receiverName}, #{receiverPhoneCipher}, #{receiverPhoneMask}, #{receiverAddress}, #{appointmentTime},
+         #{remark}, #{idempotentToken}, #{status}, #{expireTime}, #{payTime}, #{cancelTime},
+         #{cancelReason}, #{stockReleased}, #{refundedAmount}, #{refundingAmount},
+         #{soldCounted}, 0, 0)
+    </insert>
+
+    <select id="selectById" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="selectByOrderNo" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info
+        WHERE order_no = #{orderNo} AND deleted = 0
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info
+        WHERE id = #{id} AND deleted = 0 FOR UPDATE
+    </select>
+
+    <update id="updateById" parameterType="com.miyvtianjianh.entity.OrderInfo">
+        UPDATE t_order_info
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="payTime != null">pay_time = #{payTime},</if>
+            <if test="cancelTime != null">cancel_time = #{cancelTime},</if>
+            <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
+            <if test="refundedAmount != null">refunded_amount = #{refundedAmount},</if>
+            <if test="refundingAmount != null">refunding_amount = #{refundingAmount},</if>
+            <if test="stockReleased != null">stock_released = #{stockReleased},</if>
+            <if test="soldCounted != null">sold_counted = #{soldCounted},</if>
+            version = version + 1,
+        </set>
+        WHERE id = #{id} AND version = #{version} AND deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE t_order_info SET status = #{status}, version = version + 1, updated_time = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id} AND status = #{oldStatus} AND version = #{version} AND deleted = 0
+    </update>
+
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(*) FROM t_order_info WHERE user_id = #{userId} AND deleted = 0
+        <if test="status != null and status == 'PENDING_COMMENT'">
+            AND status = 'COMPLETED' AND EXISTS (
+                SELECT 1 FROM t_order_item i WHERE i.order_id = t_order_info.id AND i.commented = 0
+            )
+        </if>
+        <if test="status != null and status != 'PENDING_COMMENT'">AND status = #{status}</if>
+    </select>
+
+    <select id="listPageByUser" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info WHERE user_id = #{userId} AND deleted = 0
+        <if test="status != null and status == 'PENDING_COMMENT'">
+            AND status = 'COMPLETED' AND EXISTS (
+                SELECT 1 FROM t_order_item i WHERE i.order_id = t_order_info.id AND i.commented = 0
+            )
+        </if>
+        <if test="status != null and status != 'PENDING_COMMENT'">AND status = #{status}</if>
+        ORDER BY created_time DESC LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByShop" resultType="long">
+        SELECT COUNT(*) FROM t_order_info WHERE shop_id = #{shopId} AND deleted = 0
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        <if test="keyword != null and keyword != ''">AND order_no LIKE CONCAT('%', #{keyword}, '%')</if>
+        <if test="start != null">AND created_time &gt;= #{start}</if>
+        <if test="end != null">AND created_time &lt; #{end}</if>
+    </select>
+
+    <select id="listPageByShop" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info WHERE shop_id = #{shopId} AND deleted = 0
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        <if test="keyword != null and keyword != ''">AND order_no LIKE CONCAT('%', #{keyword}, '%')</if>
+        <if test="start != null">AND created_time &gt;= #{start}</if>
+        <if test="end != null">AND created_time &lt; #{end}</if>
+        ORDER BY created_time DESC LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="listDeliveringBefore" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info
+        WHERE status = 'DELIVERING' AND deleted = 0 AND updated_time &lt;= #{before}
+        ORDER BY updated_time ASC LIMIT #{limit}
+    </select>
+
+    <update id="autoConfirm">
+        UPDATE t_order_info
+        SET status = 'COMPLETED', version = version + 1, updated_time = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id} AND status = 'DELIVERING' AND deleted = 0
+    </update>
+
+    <select id="listPendingExpired" resultMap="OrderMap">
+        SELECT <include refid="Cols"/> FROM t_order_info
+        WHERE status = 'PENDING' AND deleted = 0 AND expire_time IS NOT NULL AND expire_time &lt;= #{now}
+        ORDER BY expire_time ASC LIMIT #{limit}
+    </select>
+
+    <update id="closeExpired">
+        UPDATE t_order_info
+        SET status = 'CANCELLED', cancel_time = CURRENT_TIMESTAMP(3), cancel_reason = '超时未支付自动取消',
+            stock_released = 1, version = version + 1, updated_time = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id} AND status = 'PENDING' AND deleted = 0
+    </update>
+
+    <update id="updateRefundAmounts">
+        UPDATE t_order_info
+        SET refunding_amount = #{refundingAmount}, refunded_amount = #{refundedAmount},
+            version = version + 1, updated_time = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="closeByRefund">
+        UPDATE t_order_info
+        SET status = 'CANCELLED', cancel_time = CURRENT_TIMESTAMP(3), cancel_reason = #{reason},
+            stock_released = 1, version = version + 1, updated_time = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id} AND status IN ('PAID','DELIVERING') AND deleted = 0
+    </update>
+
+    <select id="countTodayByShop" resultType="long">
+        SELECT COUNT(*) FROM t_order_info WHERE shop_id = #{shopId} AND deleted = 0
+          AND pay_time &gt;= #{start} AND pay_time &lt;= #{end} AND status != 'CANCELLED'
+    </select>
+
+    <select id="sumTodaySalesByShop" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(pay_amount), 0) FROM t_order_info WHERE shop_id = #{shopId} AND deleted = 0
+          AND pay_time &gt;= #{start} AND pay_time &lt;= #{end} AND status != 'CANCELLED'
+    </select>
+
+    <select id="countMonthByShop" resultType="long">
+        SELECT COUNT(*) FROM t_order_info WHERE shop_id = #{shopId} AND deleted = 0
+          AND pay_time &gt;= #{start} AND status != 'CANCELLED'
+    </select>
+
+    <select id="sumMonthSalesByShop" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(pay_amount), 0) FROM t_order_info WHERE shop_id = #{shopId} AND deleted = 0
+          AND pay_time &gt;= #{start} AND status != 'CANCELLED'
+    </select>
+    <select id="sumDailyByShop" resultType="java.util.LinkedHashMap">
+        SELECT DATE(pay_time) AS d,
+               COUNT(*) AS cnt,
+               COALESCE(SUM(pay_amount), 0) AS amount
+        FROM t_order_info
+        WHERE shop_id = #{shopId} AND deleted = 0 AND status != 'CANCELLED'
+          AND pay_time IS NOT NULL AND pay_time &gt;= #{start}
+        GROUP BY DATE(pay_time)
+        ORDER BY d ASC
+    </select>
+
+    <select id="rankProductsByShop" resultType="java.util.LinkedHashMap">
+        SELECT i.product_name AS name,
+               COALESCE(SUM(i.quantity), 0) AS qty,
+               COALESCE(SUM(i.subtotal), 0) AS amount
+        FROM t_order_item i
+        JOIN t_order_info o ON o.id = i.order_id
+        WHERE o.shop_id = #{shopId} AND o.deleted = 0 AND o.status != 'CANCELLED'
+          AND o.pay_time IS NOT NULL AND o.pay_time &gt;= #{start}
+        GROUP BY i.product_name
+        ORDER BY qty DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="sumRevenueByShop" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(pay_amount), 0) FROM t_order_info
+        WHERE shop_id = #{shopId} AND deleted = 0 AND status != 'CANCELLED'
+          AND pay_time IS NOT NULL AND pay_time &gt;= #{start}
+    </select>
+
+    <select id="countPaidByShop" resultType="long">
+        SELECT COUNT(*) FROM t_order_info
+        WHERE shop_id = #{shopId} AND deleted = 0 AND status != 'CANCELLED'
+          AND pay_time IS NOT NULL AND pay_time &gt;= #{start}
+    </select>
+
+    <select id="listCustomersByShop" resultType="java.util.LinkedHashMap">
+        SELECT c.user_id AS user_id,
+               c.order_count AS order_count,
+               c.total_spend AS total_spend,
+               c.last_order_time AS last_order_time
+        FROM (
+            SELECT o.user_id AS user_id,
+                   COUNT(*) AS order_count,
+                   COALESCE(SUM(o.pay_amount), 0) AS total_spend,
+                   MAX(o.pay_time) AS last_order_time
+            FROM t_order_info o
+            WHERE o.shop_id = #{shopId} AND o.deleted = 0 AND o.status != 'CANCELLED'
+              AND o.pay_time IS NOT NULL
+            GROUP BY o.user_id
+            UNION ALL
+            SELECT m.user_id AS user_id,
+                   0 AS order_count,
+                   0 AS total_spend,
+                   NULL AS last_order_time
+            FROM t_service_message m
+            WHERE m.shop_id = #{shopId}
+              AND m.user_id NOT IN (
+                  SELECT o2.user_id FROM t_order_info o2
+                  WHERE o2.shop_id = #{shopId} AND o2.deleted = 0 AND o2.status != 'CANCELLED'
+                    AND o2.pay_time IS NOT NULL
+              )
+            GROUP BY m.user_id
+        ) c
+        ORDER BY c.total_spend DESC, c.last_order_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countCustomersByShop" resultType="long">
+        SELECT COUNT(DISTINCT user_id) FROM (
+            SELECT o.user_id FROM t_order_info o
+            WHERE o.shop_id = #{shopId} AND o.deleted = 0 AND o.status != 'CANCELLED' AND o.pay_time IS NOT NULL
+            UNION
+            SELECT m.user_id FROM t_service_message m WHERE m.shop_id = #{shopId}
+        ) t
+    </select>
+
+</mapper>

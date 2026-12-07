@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.ChatMessageMapper">
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.ChatMessage" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_chat_message (id, session_id, user_id, seq, role, content_cipher, emotion_tag, token_count, has_recommend, finish_state, safety_flag)
+        VALUES (#{id}, #{sessionId}, #{userId}, #{seq}, #{role}, #{contentCipher}, #{emotionTag}, #{tokenCount}, #{hasRecommend}, #{finishState}, #{safetyFlag})
+    </insert>
+</mapper>

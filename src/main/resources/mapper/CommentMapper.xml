@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.CommentMapper">
+
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.ProductComment">
+        INSERT INTO t_product_comment
+        (id, order_item_id, order_id, user_id, product_id, shop_id, star, content, emotion_tag, images,
+         like_count, is_anonymous, merchant_reply, is_top, status, version, deleted,
+         created_time, updated_time)
+        VALUES
+        (#{id}, #{orderItemId}, #{orderId}, #{userId}, #{productId}, #{shopId}, #{star}, #{content},
+         #{emotionTag}, #{images}, 0, #{isAnonymous}, '', 0, #{status}, 0, 0,
+         #{createdTime}, #{createdTime})
+    </insert>
+
+    <insert id="insertAppend" parameterType="com.miyvtianjianh.entity.CommentAppend">
+        INSERT INTO t_product_comment_append
+        (id, comment_id, user_id, content, images, created_time)
+        VALUES
+        (#{id}, #{commentId}, #{userId}, #{content}, #{images}, #{createdTime})
+    </insert>
+
+    <select id="listAppendsByCommentIds" resultType="com.miyvtianjianh.entity.CommentAppend">
+        SELECT * FROM t_product_comment_append
+        WHERE comment_id IN
+        <foreach collection="commentIds" item="cid" open="(" separator="," close=")">
+            #{cid}
+        </foreach>
+        ORDER BY comment_id ASC, created_time ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.PaymentMapper">
+
+    <resultMap id="PayMap" type="com.miyvtianjianh.entity.Payment">
+        <id property="id" column="id"/>
+        <result property="payNo" column="pay_no"/>
+        <result property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="userId" column="user_id"/>
+        <result property="channel" column="channel"/>
+        <result property="amount" column="amount"/>
+        <result property="status" column="status"/>
+        <result property="tradeNo" column="trade_no"/>
+        <result property="callbackRaw" column="callback_raw"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="expireTime" column="expire_time"/>
+        <result property="version" column="version"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.Payment">
+        INSERT INTO t_payment
+        (id, pay_no, order_id, order_no, user_id, channel, amount, status,
+         trade_no, callback_raw, pay_time, expire_time, version)
+        VALUES
+        (#{id}, #{payNo}, #{orderId}, #{orderNo}, #{userId}, #{channel}, #{amount}, #{status},
+         #{tradeNo}, #{callbackRaw}, #{payTime}, #{expireTime}, 0)
+    </insert>
+
+    <select id="selectById" resultMap="PayMap">
+        SELECT * FROM t_payment WHERE id = #{id}
+    </select>
+
+    <select id="selectByPayNo" resultMap="PayMap">
+        SELECT * FROM t_payment WHERE pay_no = #{payNo}
+    </select>
+
+    <select id="selectByOrderId" resultMap="PayMap">
+        SELECT * FROM t_payment WHERE order_id = #{orderId}
+    </select>
+
+    <select id="selectActiveByOrderId" resultMap="PayMap">
+        SELECT * FROM t_payment WHERE order_id = #{orderId} AND status IN ('INIT','PAYING') LIMIT 1
+    </select>
+
+    <update id="updateStatus">
+        UPDATE t_payment SET status = #{status}, trade_no = #{tradeNo},
+          callback_raw = #{callbackRaw}, pay_time = CURRENT_TIMESTAMP(3),
+          updated_time = CURRENT_TIMESTAMP(3), version = version + 1
+        WHERE id = #{id}
+    </update>
+    <update id="updateRefundStatus">
+        UPDATE t_payment SET status = #{status}, trade_no = #{tradeNo},
+          updated_time = CURRENT_TIMESTAMP(3), version = version + 1
+        WHERE id = #{id}
+    </update>
+
+</mapper>

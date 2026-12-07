@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.RefundMapper">
+
+    <resultMap id="RefundMap" type="com.miyvtianjianh.entity.Refund">
+        <id property="id" column="id"/>
+        <result property="refundNo" column="refund_no"/>
+        <result property="dedupeKey" column="dedupe_key"/>
+        <result property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="paymentId" column="payment_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="refundAmount" column="refund_amount"/>
+        <result property="refundType" column="refund_type"/>
+        <result property="reason" column="reason"/>
+        <result property="status" column="status"/>
+        <result property="auditUserId" column="audit_user_id"/>
+        <result property="auditTime" column="audit_time"/>
+        <result property="rejectReason" column="reject_reason"/>
+        <result property="channelRefundNo" column="channel_refund_no"/>
+        <result property="successTime" column="success_time"/>
+        <result property="version" column="version"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+        <result property="orderStatus" column="order_status"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.miyvtianjianh.entity.Refund">
+        INSERT INTO t_refund
+        (id, refund_no, dedupe_key, order_id, order_no, payment_id, user_id, shop_id,
+         refund_amount, refund_type, reason, status, created_time, version)
+        VALUES
+        (#{id}, #{refundNo}, #{dedupeKey}, #{orderId}, #{orderNo}, #{paymentId}, #{userId}, #{shopId},
+         #{refundAmount}, #{refundType}, #{reason}, #{status}, #{createdTime,jdbcType=TIMESTAMP}, 0)
+    </insert>
+
+    <select id="selectById" resultMap="RefundMap">
+        SELECT * FROM t_refund WHERE id = #{id}
+    </select>
+
+    <select id="selectByRefundNo" resultMap="RefundMap">
+        SELECT * FROM t_refund WHERE refund_no = #{refundNo}
+    </select>
+
+    <select id="selectByOrderId" resultMap="RefundMap">
+        SELECT * FROM t_refund WHERE order_id = #{orderId} ORDER BY created_time DESC LIMIT 1
+    </select>
+
+    <update id="updateById" parameterType="com.miyvtianjianh.entity.Refund">
+        UPDATE t_refund
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditUserId != null">audit_user_id = #{auditUserId},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="rejectReason != null">reject_reason = #{rejectReason},</if>
+            <if test="channelRefundNo != null">channel_refund_no = #{channelRefundNo},</if>
+            <if test="successTime != null">success_time = #{successTime},</if>
+            version = version + 1,
+        </set>
+        WHERE id = #{id} AND version = #{version}
+    </update>
+
+    <select id="countByShop" resultType="long">
+        SELECT COUNT(*) FROM t_refund WHERE shop_id = #{shopId}
+        <if test="status != null">AND status = #{status}</if>
+    </select>
+
+    <select id="listPageByShop" resultMap="RefundMap">
+        SELECT r.*, o.status AS order_status FROM t_refund r
+        LEFT JOIN t_order_info o ON o.id = r.order_id
+        WHERE r.shop_id = #{shopId}
+        <if test="status != null">AND r.status = #{status}</if>
+        ORDER BY r.created_time DESC LIMIT #{offset}, #{pageSize}
+    </select>
+
+</mapper>

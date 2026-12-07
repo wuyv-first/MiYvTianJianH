@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.CouponMapper">
+    <insert id="insertUserCoupon" parameterType="com.miyvtianjianh.entity.UserCoupon">
+        INSERT INTO t_user_coupon (id, coupon_id, user_id, status, received_time, expire_time, version)
+        VALUES (#{id}, #{couponId}, #{userId}, #{status}, #{receivedTime}, #{expireTime}, #{version})
+    </insert>
+    <update id="incrementIssuedCount">
+        UPDATE t_coupon SET issued_count = issued_count + 1 WHERE id = #{couponId} AND (total_stock = 0 OR issued_count &lt; total_stock)
+    </update>
+    <insert id="insertCoupon" parameterType="com.miyvtianjianh.entity.Coupon">
+        INSERT INTO t_coupon (id, name, threshold_amount, reduce_amount, total_stock, issued_count,
+                              per_user_limit, valid_from, valid_to, status, version, deleted, created_time, updated_time)
+        VALUES (#{id}, #{name}, #{thresholdAmount}, #{reduceAmount}, #{totalStock}, #{issuedCount},
+                #{perUserLimit}, #{validFrom}, #{validTo}, #{status}, #{version}, #{deleted}, #{createdTime}, #{updatedTime})
+    </insert>
+    <update id="updateCoupon" parameterType="com.miyvtianjianh.entity.Coupon">
+        UPDATE t_coupon
+        SET name = #{name},
+            threshold_amount = #{thresholdAmount},
+            reduce_amount = #{reduceAmount},
+            total_stock = #{totalStock},
+            per_user_limit = #{perUserLimit},
+            valid_from = #{validFrom},
+            valid_to = #{validTo},
+            status = #{status},
+            version = version + 1
+        WHERE id = #{id} AND deleted = 0
+    </update>
+    <update id="updateCouponStatus">
+        UPDATE t_coupon SET status = #{status}, version = version + 1 WHERE id = #{id} AND deleted = 0
+    </update>
+    <update id="softDeleteCoupon">
+        UPDATE t_coupon SET deleted = #{now}, version = version + 1, updated_time = NOW(3)
+        WHERE id = #{id} AND deleted = 0
+    </update>
+</mapper>
