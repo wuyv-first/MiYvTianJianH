@@ -111,30 +111,46 @@ public class ChatServiceImpl implements ChatService {
 
             List<dev.langchain4j.data.message.ChatMessage> history = buildHistory(userId, finalSession.getId());
 
+            final java.util.concurrent.atomic.AtomicBoolean clientGone = new java.util.concurrent.atomic.AtomicBoolean(false);
+
             aiChatService.streamChat(history, req.getContent(),
                     delta -> {                                   // onDelta
+                        if (clientGone.get()) return;
                         try {
                             Map<String, String> d = new HashMap<>();
                             d.put("text", delta);
                             emitter.send(SseEmitter.event().name("delta").data(d));
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
+                        } catch (IOException | IllegalStateException e) {
+                            clientGone.set(true);
+                            log.info("客户端已断开，继续生成并落库 sessionId={}", finalSession.getId());
                         }
                     },
                     fullText -> {                                // onComplete
                         try {
                             ChatMessage botMsg = transactionTemplate.execute(st ->
                                     saveAssistantMessage(userId, finalSession, fullText));
-                            Map<String, Object> done = new HashMap<>();
-                            done.put("full_text", fullText);
-                            done.put("safety_flag", botMsg == null ? 0 : botMsg.getSafetyFlag());
-                            emitter.send(SseEmitter.event().name("done").data(done));
-                            emitter.complete();
+                            if (!clientGone.get()) {
+                                try {
+                                    Map<String, Object> done = new HashMap<>();
+                                    done.put("full_text", fullText);
+                                    done.put("safety_flag", botMsg == null ? 0 : botMsg.getSafetyFlag());
+                                    emitter.send(SseEmitter.event().name("done").data(done));
+                                    emitter.complete();
+                                } catch (IOException | IllegalStateException ignore) {
+                                    clientGone.set(true);
+                                }
+                            } else {
+                                emitter.complete();
+                            }
                         } catch (Exception e) {
-                            emitter.completeWithError(e);
+                            if (!clientGone.get()) emitter.completeWithError(e);
                         }
                     },
                     err -> {                                     // onError
+                        if (clientGone.get()) {
+                            emitter.complete();
+                            return;
+                        }
                         try {
                             Map<String, Object> errData = new HashMap<>();
                             errData.put("code", 500);
