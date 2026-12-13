@@ -113,7 +113,7 @@ public class ChatServiceImpl implements ChatService {
 
             final java.util.concurrent.atomic.AtomicBoolean clientGone = new java.util.concurrent.atomic.AtomicBoolean(false);
 
-            aiChatService.streamChat(history, req.getContent(),
+            aiChatService.streamChat(userId, finalSession.getId(), history, req.getContent(),
                     delta -> {                                   // onDelta
                         if (clientGone.get()) return;
                         try {

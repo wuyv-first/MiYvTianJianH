@@ -11,4 +11,10 @@ public interface AiChatService {
                     Consumer<String> onDelta,
                     Consumer<String> onComplete,
                     Consumer<Throwable> onError);
+
+    void streamChat(Long userId, Long sessionId,
+                    List<ChatMessage> history, String userText,
+                    Consumer<String> onDelta,
+                    Consumer<String> onComplete,
+                    Consumer<Throwable> onError);
 }

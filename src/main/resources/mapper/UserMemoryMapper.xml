@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.miyvtianjianh.mapper.UserMemoryMapper">
+
+    <resultMap id="UserMemoryMap" type="com.miyvtianjianh.entity.UserMemory">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="memoryKey" column="memory_key"/>
+        <result property="memoryValue" column="memory_value"/>
+        <result property="memoryType" column="memory_type"/>
+        <result property="confidence" column="confidence"/>
+        <result property="sourceSessionId" column="source_session_id"/>
+        <result property="hitCount" column="hit_count"/>
+        <result property="lastHitTime" column="last_hit_time"/>
+        <result property="status" column="status"/>
+        <result property="version" column="version"/>
+        <result property="deleted" column="deleted"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+    </resultMap>
+
+    <select id="selectActiveByUser" resultMap="UserMemoryMap">
+        SELECT id, user_id, memory_key, memory_value, memory_type, confidence,
+               source_session_id, hit_count, last_hit_time, status, version, deleted,
+               created_time, updated_time
+          FROM t_user_memory
+         WHERE user_id = #{userId}
+           AND status = 1
+           AND deleted = 0
+           AND confidence &gt;= #{minConfidence}
+         ORDER BY hit_count DESC, updated_time DESC
+         LIMIT #{limit}
+    </select>
+
+    <insert id="upsert" parameterType="com.miyvtianjianh.entity.UserMemory">
+        INSERT INTO t_user_memory
+        (id, user_id, memory_key, memory_value, memory_type,
+         confidence, source_session_id, hit_count, status, version, deleted)
+        VALUES
+        (#{id}, #{userId}, #{memoryKey}, #{memoryValue}, #{memoryType},
+         #{confidence}, #{sourceSessionId}, 0, 1, 0, 0)
+        ON DUPLICATE KEY UPDATE
+            memory_value = VALUES(memory_value),
+            confidence = GREATEST(confidence, VALUES(confidence)),
+            version = version + 1,
+            updated_time = NOW(3)
+    </insert>
+
+    <update id="batchHit">
+        UPDATE t_user_memory
+           SET hit_count = hit_count + 1,
+               last_hit_time = NOW(3)
+         WHERE deleted = 0
+           AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>
