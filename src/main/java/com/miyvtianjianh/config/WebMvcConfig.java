@@ -40,6 +40,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
             "/api/v1/categories",
             "/api/v1/products/**",
             "/api/v1/comments",
+            "/api/v1/comments/summary",
             "/api/v1/coupons",
             "/api/v1/payments/callback/**",
             "/api/v1/admin/auth/login",

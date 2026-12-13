@@ -9,6 +9,7 @@ import com.miyvtianjianh.dto.req.AppendCommentReq;
 import com.miyvtianjianh.dto.req.CommentQueryReq;
 import com.miyvtianjianh.dto.req.CreateCommentReq;
 import com.miyvtianjianh.dto.resp.CommentLikeResp;
+import com.miyvtianjianh.dto.resp.CommentSummaryResp;
 import com.miyvtianjianh.entity.CommentAppend;
 import com.miyvtianjianh.entity.OrderInfo;
 import com.miyvtianjianh.entity.OrderItem;
@@ -22,6 +23,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,6 +59,32 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    public CommentSummaryResp summary(Long productId) {
+        CommentSummaryResp resp = new CommentSummaryResp();
+        resp.setProductId(productId);
+        Map<Integer, Long> starCounts = new HashMap<>();
+        for (int i = 1; i <= 5; i++) {
+            starCounts.put(i, 0L);
+        }
+        long total = 0L;
+        List<Map<String, Object>> rows = commentMapper.countStarGroupByProduct(productId);
+        for (Map<String, Object> row : rows) {
+            Object starObj = row.get("star");
+            Object cntObj = row.get("cnt");
+            if (starObj == null || cntObj == null) continue;
+            int star = ((Number) starObj).intValue();
+            long cnt = ((Number) cntObj).longValue();
+            starCounts.put(star, cnt);
+            total += cnt;
+        }
+        resp.setTotal(total);
+        resp.setStarCounts(starCounts);
+        BigDecimal avg = commentMapper.avgStarByProduct(productId);
+        resp.setAvgStar(avg == null ? 0D : Math.round(avg.doubleValue() * 10) / 10D);
+        return resp;
+    }
+
+    @Override
     public PageResult<ProductComment> listMine(Long userId, CommentQueryReq req) {
         int pageNum = req.getPageNum() == null ? 1 : req.getPageNum();
         int pageSize = req.getPageSize() == null ? 10 : req.getPageSize();
@@ -89,6 +117,12 @@ public class CommentServiceImpl implements CommentService {
             List<CommentAppend> list = appendMap.get(row.getId());
             row.setAppends(list == null ? Collections.emptyList() : list);
             row.setLiked(likedIds.contains(row.getId()));
+            if (Integer.valueOf(1).equals(row.getIsAnonymous())) {
+                row.setNickname("匿名顾客");
+                row.setAvatar("");
+            } else if (row.getNickname() == null || row.getNickname().isBlank()) {
+                row.setNickname("顾客");
+            }
         }
     }
 

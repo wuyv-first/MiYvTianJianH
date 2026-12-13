@@ -5,6 +5,7 @@ import com.miyvtianjianh.dto.req.AppendCommentReq;
 import com.miyvtianjianh.dto.req.CommentQueryReq;
 import com.miyvtianjianh.dto.req.CreateCommentReq;
 import com.miyvtianjianh.dto.resp.CommentLikeResp;
+import com.miyvtianjianh.dto.resp.CommentSummaryResp;
 import com.miyvtianjianh.entity.CommentAppend;
 import com.miyvtianjianh.entity.ProductComment;
 
@@ -13,6 +14,8 @@ public interface CommentService {
     PageResult<ProductComment> list(CommentQueryReq req);
 
     PageResult<ProductComment> list(CommentQueryReq req, Long userId);
+
+    CommentSummaryResp summary(Long productId);
 
     ProductComment create(Long userId, CreateCommentReq req);
 

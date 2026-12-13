@@ -47,3 +47,7 @@ wrapper.log
 ### 文档提取的临时文本 ###
 _api_full.txt
 _api_spec.txt
+
+### 本地临时产物 ###
+.tmp_lg4j/
+.trae/

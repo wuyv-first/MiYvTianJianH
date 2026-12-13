@@ -29,6 +29,8 @@ public class ProductComment {
     private LocalDateTime updatedTime;
     private String productName;
     private String productImage;
+    private String nickname;
+    private String avatar;
     private Boolean liked;
     private List<CommentAppend> appends;
 }

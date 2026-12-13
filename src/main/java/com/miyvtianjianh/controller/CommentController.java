@@ -5,6 +5,7 @@ import com.miyvtianjianh.dto.req.AppendCommentReq;
 import com.miyvtianjianh.dto.req.CommentQueryReq;
 import com.miyvtianjianh.dto.req.CreateCommentReq;
 import com.miyvtianjianh.dto.resp.CommentLikeResp;
+import com.miyvtianjianh.dto.resp.CommentSummaryResp;
 import com.miyvtianjianh.common.PageResult;
 import com.miyvtianjianh.entity.CommentAppend;
 import com.miyvtianjianh.entity.ProductComment;
@@ -24,6 +25,11 @@ public class CommentController {
     @GetMapping
     public ApiResponse<PageResult<ProductComment>> list(CommentQueryReq req) {
         return ApiResponse.ok(commentService.list(req, UserContext.getUserId()));
+    }
+
+    @GetMapping("/summary")
+    public ApiResponse<CommentSummaryResp> summary(@RequestParam Long productId) {
+        return ApiResponse.ok(commentService.summary(productId));
     }
 
     @GetMapping("/mine")

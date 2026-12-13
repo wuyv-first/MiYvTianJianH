@@ -14,10 +14,14 @@ import java.util.List;
 @Mapper
 public interface CommentMapper {
 
-    @Select("<script>SELECT * FROM t_product_comment WHERE status = 1 AND deleted = 0 " +
-            "<if test='emotionTag != null and emotionTag != \"\"'>AND emotion_tag = #{emotionTag}</if> " +
-            "<if test='productId != null'>AND product_id = #{productId}</if> " +
-            "ORDER BY is_top DESC, created_time DESC LIMIT #{offset}, #{pageSize}</script>")
+    @Select("<script>SELECT c.*, u.nickname AS nickname, u.avatar AS avatar, p.name AS product_name, p.image AS product_image " +
+            "FROM t_product_comment c " +
+            "LEFT JOIN t_user u ON u.id = c.user_id " +
+            "LEFT JOIN t_product p ON p.id = c.product_id " +
+            "WHERE c.status = 1 AND c.deleted = 0 " +
+            "<if test='emotionTag != null and emotionTag != \"\"'>AND c.emotion_tag = #{emotionTag}</if> " +
+            "<if test='productId != null'>AND c.product_id = #{productId}</if> " +
+            "ORDER BY c.is_top DESC, c.created_time DESC LIMIT #{offset}, #{pageSize}</script>")
     List<ProductComment> listPage(@Param("emotionTag") String emotionTag,
                                    @Param("productId") Long productId,
                                    @Param("offset") int offset,
@@ -27,6 +31,14 @@ public interface CommentMapper {
             "<if test='emotionTag != null and emotionTag != \"\"'>AND emotion_tag = #{emotionTag}</if> " +
             "<if test='productId != null'>AND product_id = #{productId}</if></script>")
     long countPage(@Param("emotionTag") String emotionTag, @Param("productId") Long productId);
+
+    @Select("SELECT star, COUNT(*) AS cnt FROM t_product_comment " +
+            "WHERE product_id = #{productId} AND status = 1 AND deleted = 0 GROUP BY star")
+    List<java.util.Map<String, Object>> countStarGroupByProduct(@Param("productId") Long productId);
+
+    @Select("SELECT AVG(star) FROM t_product_comment " +
+            "WHERE product_id = #{productId} AND status = 1 AND deleted = 0")
+    java.math.BigDecimal avgStarByProduct(@Param("productId") Long productId);
 
     @Select("SELECT COUNT(*) FROM t_product_comment WHERE user_id = #{userId} AND deleted = 0")
     long countByUser(@Param("userId") Long userId);
