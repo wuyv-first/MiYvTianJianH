@@ -81,7 +81,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     private void writeError(HttpServletResponse response, ErrorCode ec) throws Exception {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setStatus(ec.httpStatus.value());
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write(objectMapper.writeValueAsString(ApiResponse.error(ec)));
     }

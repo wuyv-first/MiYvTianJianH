@@ -1,9 +1,8 @@
 package com.miyvtianjianh.common;
 
-import com.miyvtianjianh.common.ApiResponse;
-import com.miyvtianjianh.common.BusinessException;
-import com.miyvtianjianh.common.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -22,13 +21,14 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
-    public ApiResponse<Void> handleBusiness(BusinessException e) {
+    public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
         log.warn("BusinessException code={}, msg={}", e.getCode(), e.getMessage());
-        return ApiResponse.error(e.getCode(), e.getMessage());
+        HttpStatus status = ErrorCode.resolveHttpStatus(e.getCode());
+        return ResponseEntity.status(status).body(ApiResponse.error(e.getCode(), e.getMessage()));
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
-    public ApiResponse<Object> handleValidation(Exception e) {
+    public ResponseEntity<ApiResponse<Object>> handleValidation(Exception e) {
         List<FieldError> errors;
         if (e instanceof MethodArgumentNotValidException) {
             errors = ((MethodArgumentNotValidException) e).getBindingResult().getFieldErrors();
@@ -44,18 +44,21 @@ public class GlobalExceptionHandler {
         Map<String, Object> data = new HashMap<>();
         data.put("fields", fields);
         log.warn("Validation error: {}", fields);
-        return ApiResponse.error(ErrorCode.PARAM_INVALID, data);
+        return ResponseEntity.status(ErrorCode.PARAM_INVALID.httpStatus)
+                .body(ApiResponse.error(ErrorCode.PARAM_INVALID, data));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
-    public ApiResponse<Void> handleBadRequest(Exception e) {
+    public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception e) {
         log.warn("Bad request: {}", e.getMessage());
-        return ApiResponse.error(ErrorCode.PARAM_INVALID);
+        return ResponseEntity.status(ErrorCode.PARAM_INVALID.httpStatus)
+                .body(ApiResponse.error(ErrorCode.PARAM_INVALID));
     }
 
     @ExceptionHandler(Exception.class)
-    public ApiResponse<Void> handleFallback(Exception e) {
+    public ResponseEntity<ApiResponse<Void>> handleFallback(Exception e) {
         log.error("Unhandled exception", e);
-        return ApiResponse.error(ErrorCode.SERVER_ERROR);
+        return ResponseEntity.status(ErrorCode.SERVER_ERROR.httpStatus)
+                .body(ApiResponse.error(ErrorCode.SERVER_ERROR));
     }
 }

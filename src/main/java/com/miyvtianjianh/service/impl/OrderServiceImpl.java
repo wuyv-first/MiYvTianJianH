@@ -34,7 +34,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -57,6 +59,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     public OrderDetailResp create(Long userId, CreateOrderReq req) {
         List<Product> products = new ArrayList<>();
+        Map<Long, Integer> qtyByProduct = new LinkedHashMap<>();
         Long shopId = null;
 
         for (CreateOrderReq.OrderItemReq item : req.getItems()) {
@@ -64,14 +67,28 @@ public class OrderServiceImpl implements OrderService {
             if (p == null || p.getDeleted() != 0 || p.getStatus() != 1) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "商品不存在");
             }
-            if (p.getStock() < item.getQuantity()) {
-                throw new BusinessException(ErrorCode.STOCK_NOT_ENOUGH, "商品库存不足");
+            qtyByProduct.merge(p.getId(), item.getQuantity(), Integer::sum);
+            if (p.getStock() < qtyByProduct.get(p.getId())) {
+                throw new BusinessException(ErrorCode.STOCK_NOT_ENOUGH, stockShortMessage(p.getName()));
             }
             if (shopId == null) shopId = p.getShopId();
             if (!shopId.equals(p.getShopId())) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "商品必须来自同一门店");
             }
-            products.add(p);
+            if (!products.contains(p)) {
+                products.add(p);
+            }
+        }
+
+        for (Map.Entry<Long, Integer> entry : qtyByProduct.entrySet()) {
+            Product p = products.stream()
+                    .filter(it -> it.getId().equals(entry.getKey()))
+                    .findFirst()
+                    .orElse(null);
+            int decr = productMapper.decrStock(entry.getKey(), entry.getValue(), p.getVersion());
+            if (decr == 0) {
+                throw new BusinessException(ErrorCode.STOCK_NOT_ENOUGH, stockShortMessage(p.getName()));
+            }
         }
 
         BigDecimal totalAmount = BigDecimal.ZERO;
@@ -79,14 +96,13 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime now = LocalDateTime.now();
         String orderNo = generateOrderNo();
 
-        for (int i = 0; i < req.getItems().size(); i++) {
-            CreateOrderReq.OrderItemReq itemReq = req.getItems().get(i);
-            Product p = products.get(i);
+        Map<Long, Product> productById = new LinkedHashMap<>();
+        for (Product p : products) {
+            productById.put(p.getId(), p);
+        }
 
-            int decr = productMapper.decrStock(p.getId(), itemReq.getQuantity(), p.getVersion());
-            if (decr == 0) {
-                throw new BusinessException(ErrorCode.STOCK_NOT_ENOUGH, "商品库存扣减失败");
-            }
+        for (CreateOrderReq.OrderItemReq itemReq : req.getItems()) {
+            Product p = productById.get(itemReq.getProductId());
 
             BigDecimal subtotal = p.getPrice().multiply(BigDecimal.valueOf(itemReq.getQuantity()));
             totalAmount = totalAmount.add(subtotal);
@@ -456,5 +472,12 @@ public class OrderServiceImpl implements OrderService {
     private String maskPhone(String phone) {
         if (phone == null || phone.length() < 11) return "";
         return phone.substring(0, 3) + "****" + phone.substring(7);
+    }
+
+    private String stockShortMessage(String productName) {
+        if (productName == null || productName.isEmpty()) {
+            return "手慢了，这款甜品刚刚被抢光了，换一款试试吧～";
+        }
+        return "手慢了，「" + productName + "」刚刚被抢光了，换一款试试吧～";
     }
 }
