@@ -11,4 +11,6 @@ public interface CouponService {
     void claim(Long userId, Long couponId);
 
     List<CouponResp> listMine(Long userId);
+
+    List<CouponResp> listExpired(Long userId);
 }

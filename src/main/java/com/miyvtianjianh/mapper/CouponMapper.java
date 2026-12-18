@@ -24,6 +24,9 @@ public interface CouponMapper {
     @Select("SELECT * FROM t_user_coupon WHERE user_id = #{userId} AND status = 0 AND expire_time > #{now} ORDER BY expire_time ASC")
     List<UserCoupon> listMine(@Param("userId") Long userId, @Param("now") LocalDateTime now);
 
+    @Select("SELECT * FROM t_user_coupon WHERE user_id = #{userId} AND (status <> 0 OR expire_time <= #{now}) ORDER BY expire_time DESC")
+    List<UserCoupon> listExpired(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
     @Select("SELECT * FROM t_user_coupon WHERE user_id = #{userId} AND coupon_id = #{couponId} LIMIT 1")
     UserCoupon selectByUserAndCoupon(@Param("userId") Long userId, @Param("couponId") Long couponId);
 

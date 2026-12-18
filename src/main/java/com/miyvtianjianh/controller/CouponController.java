@@ -31,4 +31,9 @@ public class CouponController {
     public ApiResponse<List<CouponResp>> mine() {
         return ApiResponse.ok(couponService.listMine(UserContext.getUserId()));
     }
+
+    @GetMapping("/expired")
+    public ApiResponse<List<CouponResp>> expired() {
+        return ApiResponse.ok(couponService.listExpired(UserContext.getUserId()));
+    }
 }

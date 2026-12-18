@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,19 +56,41 @@ public class CouponServiceImpl implements CouponService {
     @Override
     public List<CouponResp> listMine(Long userId) {
         List<UserCoupon> mine = couponMapper.listMine(userId, LocalDateTime.now());
-        return mine.stream().map(uc -> {
-            CouponResp r = new CouponResp();
-            r.setId(uc.getCouponId());
-            Coupon coupon = couponMapper.selectById(uc.getCouponId());
-            if (coupon != null) {
-                r.setName(coupon.getName());
-                r.setThresholdAmount(coupon.getThresholdAmount());
-                r.setReduceAmount(coupon.getReduceAmount());
-                r.setValidFrom(uc.getReceivedTime());
-                r.setValidTo(uc.getExpireTime());
-            }
-            return r;
-        }).collect(Collectors.toList());
+        return mine.stream()
+                .map(uc -> {
+                    Coupon coupon = couponMapper.selectAdminById(uc.getCouponId());
+                    if (coupon == null) return null;
+                    CouponResp r = new CouponResp();
+                    r.setId(uc.getCouponId());
+                    r.setName(coupon.getName());
+                    r.setThresholdAmount(coupon.getThresholdAmount());
+                    r.setReduceAmount(coupon.getReduceAmount());
+                    r.setValidFrom(uc.getReceivedTime());
+                    r.setValidTo(uc.getExpireTime());
+                    return r;
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<CouponResp> listExpired(Long userId) {
+        List<UserCoupon> expired = couponMapper.listExpired(userId, LocalDateTime.now());
+        return expired.stream()
+                .map(uc -> {
+                    Coupon coupon = couponMapper.selectAdminById(uc.getCouponId());
+                    if (coupon == null) return null;
+                    CouponResp r = new CouponResp();
+                    r.setId(uc.getCouponId());
+                    r.setName(coupon.getName());
+                    r.setThresholdAmount(coupon.getThresholdAmount());
+                    r.setReduceAmount(coupon.getReduceAmount());
+                    r.setValidFrom(uc.getReceivedTime());
+                    r.setValidTo(uc.getExpireTime());
+                    return r;
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
     }
 
     private CouponResp toResp(Coupon c) {
