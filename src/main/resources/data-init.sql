@@ -13,70 +13,59 @@ SET @now = NOW();
 -- 1. 门店 (selectDefaultShop 查 status=1 deleted=0 ORDER BY id ASC LIMIT 1)
 -- ============================================================
 INSERT INTO t_shop (id, name, address, longitude, latitude, business_hours, status, deleted, created_time, updated_time) VALUES
-(100001, '蜜语甜鉴·中央旗舰店', '上海市黄浦区人民广场南京东路88号', 121.4737, 31.2304, '09:00 - 22:00', 1, 0, @now, @now);
+(1, '蜜语甜间·旗舰店', '杭州市西湖区文三路 128 号', 120.1245, 30.2769, '09:00 - 22:00', 1, 0, @now, @now);
 
 -- ============================================================
--- 2. 商品分类 (shop_id=100001 下的分类)
+-- 2. 商品分类 (shop_id=1 下的分类)
 -- ============================================================
 INSERT INTO t_category (id, shop_id, name, sort_no, status, deleted, created_time, updated_time) VALUES
-(200001, 100001, '茶饮',     1, 1, 0, @now, @now),
-(200002, 100001, '甜品',     2, 1, 0, @now, @now),
-(200003, 100001, '低糖',     3, 1, 0, @now, @now),
-(200004, 100001, '新品上线', 4, 1, 0, @now, @now),
-(200005, 100001, '治愈特调', 5, 1, 0, @now, @now);
+(1, 1, '招牌特调', 1, 1, 0, @now, @now),
+(2, 1, '果茶冰品', 2, 1, 0, @now, @now),
+(3, 1, '暖心热饮', 3, 1, 0, @now, @now),
+(4, 1, '轻食小食', 4, 1, 0, @now, @now);
 
 -- ============================================================
 -- 3. 商品 (与前端 fallback 数据对齐, 增强版)
 -- ============================================================
 INSERT INTO t_product (id, shop_id, category_id, name, image, description, healing_desc, price, stock, sold_count, score_avg, emotion_tags, status, version, deleted, created_time, updated_time) VALUES
-(300001, 100001, 200001, '焦糖奶茶',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=creamy%20caramel%20milk%20tea%20in%20a%20clear%20cup%2C%20warm%20lighting%2C%20cozy%20atmosphere&image_size=square_hd',
- '香浓丝滑的焦糖奶茶，选用进口红茶底配上甜蜜焦糖酱，温暖每一个疲惫的瞬间。',
- '香浓丝滑 · 暖心治愈', 22.00, 120, 356, 4.90, 'low,tired,daily', 1, 0, 0, @now, @now),
+(1, 1, 1, '桂花乌龙拿铁',
+ '/images/products/photo1.png',
+ '现磨桂花乌龙茶与鲜牛乳的温柔碰撞，不苦不涩回甘好',
+ '慢下来，这一杯只为你', 22.00, 198, 164, 4.80, 'low,tired,daily', 1, 0, 0, @now, @now),
 
-(300002, 100001, 200002, '草莓奶油蛋糕',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=delicate%20strawberry%20cream%20cake%20on%20a%20white%20plate%2C%20fresh%20strawberries%2C%20soft%20pink%20color&image_size=square_hd',
- '新鲜草莓层层叠加，轻盈的奶油如云朵般柔软，每一口都是甜蜜惊喜。',
- '鲜果酸甜 · 柔软如云', 28.00, 80, 218, 4.80, 'happy,daily', 1, 0, 0, @now, @now),
+(2, 1, 1, '海盐焦糖玛奇朵',
+ '/images/products/photo2.png',
+ '咸甜交织的层次感，温柔不腻口',
+ '生活有点苦，来杯甜的', 24.00, 148, 101, 4.60, 'happy,tired,daily', 1, 0, 0, @now, @now),
 
-(300003, 100001, 200002, '焦糖布丁',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=classic%20caramel%20pudding%20with%20golden%20caramel%20sauce%2C%20smooth%20silky%20texture%2C%20elegant%20dessert&image_size=square_hd',
- '经典法式焦糖布丁，入口即化，焦糖香气在舌尖层层绽放。',
- '焦糖香气 · 入口即化', 18.00, 150, 423, 4.70, 'low,anxious,daily', 1, 0, 0, @now, @now),
+(3, 1, 2, '草莓芝士冰沙',
+ '/images/products/photo3.png',
+ '新鲜草莓果肉与芝士奶盖，绵密口感',
+ '甜到心窝里的快乐', 27.00, 116, 208, 4.90, 'happy,anxious,daily', 1, 0, 0, @now, @now),
 
-(300004, 100001, 200003, '零卡柠檬气泡饮',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=refreshing%20lemon%20sparkling%20drink%20with%20ice%20cubes%2C%20vibrant%20yellow%20color%2C%20summer%20vibe&image_size=square_hd',
- '零卡路里清爽气泡饮，柠檬的清新与气泡的活泼，让每一口都充满活力。',
- '清爽解腻 · 活力满格', 15.00, 200, 189, 4.60, 'tired,anxious,daily', 1, 0, 0, @now, @now),
+(4, 1, 2, '满杯百香果',
+ '/images/products/photo4.png',
+ '酸甜解腻，维C满满',
+ '阳光正好，值得被温柔对待', 18.00, 292, 326, 4.50, 'low,lonely,daily', 1, 0, 0, @now, @now),
 
-(300005, 100001, 200001, '蜜桃乌龙奶盖',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=peach%20oolong%20tea%20with%20milky%20foam%20top%2C%20peach%20slices%2C%20pastel%20peach%20color&image_size=square_hd',
- '水蜜桃的清甜遇上乌龙的醇厚，顶部绵密奶盖带来丝滑口感。',
- '蜜桃清甜 · 乌龙醇厚', 24.00, 100, 267, 4.85, 'happy,lonely,daily', 1, 0, 0, @now, @now),
+(5, 1, 3, '港式丝袜奶茶',
+ '/images/products/photo5.png',
+ '经典港式风味，茶香浓郁奶香醇厚',
+ '这一口，是家的味道', 20.00, 180, 187, 4.70, 'tired,lonely,daily', 1, 0, 0, @now, @now),
 
-(300006, 100001, 200005, '治愈系蜂蜜柚子茶',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=honey%20yuzu%20tea%20in%20a%20cozy%20mug%2C%20honey%20drips%2C%20warm%20golden%20tone%2C%20healing%20drink&image_size=square_hd',
- '精选蜂蜜与日本柚子慢熬，温暖身心的每一个瞬间。',
- '温润甜蜜 · 驱散阴霾', 26.00, 90, 134, 4.75, 'low,lonely,anxious', 1, 0, 0, @now, @now),
-
-(300007, 100001, 200004, '抹茶千层蛋糕',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=matcha%20mille%20crepe%20cake%2C%20layered%20green%20tea%20cake%20with%20powdered%20sugar%2C%20japanese%20dessert&image_size=square_hd',
- '24层薄如蝉翼的饼皮，配上宇治抹茶奶油，层次分明。',
- '层次分明 · 日式风情', 32.00, 60, 98, 4.90, 'happy,daily', 1, 0, 0, @now, @now),
-
-(300008, 100001, 200003, '低糖芒果西米露',
- 'https://a0ai.marscode.cn/api/ide/v1/text_to_image?prompt=low%20sugar%20mango%20sago%20pudding%20with%20fresh%20mango%20cubes%2C%20tropical%20colorful%20dessert&image_size=square_hd',
- '低糖版芒果西米露，满足嘴馋又不添负担。',
- '低糖香甜 · 轻盈无负担', 16.00, 180, 275, 4.65, 'tired,daily', 1, 0, 0, @now, @now);
+(6, 1, 3, '蜂蜜柚子茶',
+ '/images/products/photo6.png',
+ '温润养生，适合秋冬的暖意',
+ '照顾好自己，才能照顾好爱你的人', 19.00, 234, 189, 4.60, 'low,anxious,daily', 1, 0, 0, @now, @now);
 
 -- ============================================================
--- 4. 商家账号 (密码 = MD5('明文密码' + 'miyu-admin-2026'))
---    admin  / admin123   -> 店主 (OWNER)
---    zhangsan / 123456   -> 店员 (STAFF)
+-- 4. 商家账号 (账号 + 密码, 密码 = MD5('明文密码' + 'miyu-admin-2026'))
+--    19876235965 / admin123 -> 店主 (OWNER)
+--    zhangsan    / 123456   -> 店员 (STAFF)
 -- ============================================================
 INSERT INTO t_merchant_user (id, shop_id, username, password_hash, real_name, role, status, last_login_time, deleted, created_time, updated_time) VALUES
-(400001, 100001, 'admin',    MD5(CONCAT('admin123',  'miyu-admin-2026')), '蜜语店主', 'OWNER',  1, @now, 0, @now, @now),
-(400002, 100001, 'zhangsan', MD5(CONCAT('123456',    'miyu-admin-2026')), '张三',     'STAFF',  1, @now, 0, @now, @now);
+(400001, 1, '19876235965', MD5(CONCAT('admin123',  'miyu-admin-2026')), '蜜语店主', 'OWNER',  1, @now, 0, @now, @now),
+(400002, 1, 'zhangsan',    MD5(CONCAT('123456',    'miyu-admin-2026')), '张三',     'STAFF',  1, @now, 0, @now, @now);
 
 -- ============================================================
 -- 5. 测试用户 (phone_hash = MD5('手机号'), 登录通过短信验证码)
@@ -99,13 +88,12 @@ INSERT INTO t_user_address (id, user_id, receiver_name, phone_cipher, phone_mask
 -- 7. 商品评价 (让商品列表更丰富)
 -- ============================================================
 INSERT INTO t_product_comment (id, order_item_id, order_id, user_id, product_id, shop_id, star, content, emotion_tag, like_count, is_anonymous, merchant_reply, reply_time, is_top, status, version, deleted, created_time, updated_time) VALUES
-(700001, 800001, 900001, 500001, 300001, 100001, 5, '加班一整天喝到这杯真的太治愈了！丝滑的焦糖配上浓郁奶茶，一下子把疲惫都带走了。', 'tired', 23, 1, '感谢您的喜欢，加班辛苦啦~下次来可以试试焦糖布丁奶茶升级版哦！', @now, 1, 1, 0, 0, @now, @now),
-(700002, 800002, 900001, 500002, 300002, 100001, 5, '草莓奶油蛋糕太好吃了！奶油一点都不腻，草莓特别新鲜，推荐！', 'happy', 45, 0, '谢谢认可！我们每天都是新鲜草莓现做的~', @now, 0, 1, 0, 0, @now, @now),
-(700003, 800003, 900002, 500003, 300003, 100001, 4, '焦糖布丁入口即化，就是稍微有点甜，下次试试少糖版本。', 'daily', 12, 1, '', NULL, 0, 1, 0, 0, @now, @now),
-(700004, 800004, 900002, 500001, 300005, 100001, 5, '蜜桃乌龙奶盖真的绝了！奶盖太好吃了，一口下去心情都变好了~', 'happy', 67, 0, '蜜桃乌龙是我们今年的爆款，谢谢支持！', @now, 1, 1, 0, 0, @now, @now),
-(700005, 800005, 900003, 500002, 300006, 100001, 5, '最近心情很低落，喝了蜂蜜柚子茶感觉暖了一点，谢谢蜜语甜鉴~', 'low', 89, 0, '抱抱~ 希望这杯茶能给你带去温暖。心情不好的时候随时来店里坐坐呀！', @now, 1, 1, 0, 0, @now, @now),
-(700006, 800006, 900003, 500003, 300004, 100001, 4, '零卡柠檬气泡饮夏天喝真的太爽了，不胖还解腻。', 'daily', 18, 1, '', NULL, 0, 1, 0, 0, @now, @now),
-(700007, 800007, 900004, 500001, 300007, 100001, 5, '抹茶千层的层次太绝了！24层饼皮+抹茶奶油，每一口都是享受。', 'happy', 34, 0, '抹茶千层是我们的招牌之一，谢谢喜欢~', @now, 0, 1, 0, 0, @now, @now);
+(700001, 800001, 900001, 500001, 1, 1, 5, '加班一整天喝到这杯真的太治愈了！桂花香混着奶香，一下子把疲惫都带走了。', 'tired', 23, 1, '感谢您的喜欢，加班辛苦啦~下次来可以试试海盐焦糖玛奇朵哦！', @now, 1, 1, 0, 0, @now, @now),
+(700002, 800002, 900001, 500002, 3, 1, 5, '草莓芝士冰沙太好喝了！芝士奶盖一点都不腻，草莓特别新鲜，推荐！', 'happy', 45, 0, '谢谢认可！我们每天都是新鲜草莓现做的~', @now, 0, 1, 0, 0, @now, @now),
+(700003, 800003, 900002, 500003, 2, 1, 4, '海盐焦糖玛奇朵咸甜交织，就是稍微有点甜，下次试试少糖版本。', 'daily', 12, 1, '', NULL, 0, 1, 0, 0, @now, @now),
+(700004, 800004, 900002, 500001, 4, 1, 5, '满杯百香果真的绝了！酸甜解腻，一口下去心情都变好了~', 'happy', 67, 0, '满杯百香果是我们今年的爆款，谢谢支持！', @now, 1, 1, 0, 0, @now, @now),
+(700005, 800005, 900003, 500002, 6, 1, 5, '最近心情很低落，喝了蜂蜜柚子茶感觉暖了一点，谢谢蜜语甜间~', 'low', 89, 0, '抱抱~ 希望这杯茶能给你带去温暖。心情不好的时候随时来店里坐坐呀！', @now, 1, 1, 0, 0, @now, @now),
+(700006, 800006, 900003, 500003, 5, 1, 4, '港式丝袜奶茶茶香浓郁，奶味醇厚，冬天喝真的太暖了。', 'daily', 18, 1, '', NULL, 0, 1, 0, 0, @now, @now);
 
 -- ============================================================
 -- 8. 优惠券 (用于前端领券/展示)
