@@ -7,8 +7,10 @@ import com.miyvtianjianh.common.PageResult;
 import com.miyvtianjianh.dto.req.AdminCommentQueryReq;
 import com.miyvtianjianh.dto.req.AdminCouponSaveReq;
 import com.miyvtianjianh.dto.req.AdminOrderQueryReq;
+import com.miyvtianjianh.dto.req.AdminPasswordUpdateReq;
 import com.miyvtianjianh.dto.req.AdminProductQueryReq;
 import com.miyvtianjianh.dto.req.AdminProductSaveReq;
+import com.miyvtianjianh.dto.req.AdminProfileUpdateReq;
 import com.miyvtianjianh.dto.req.CommentReplyReq;
 import com.miyvtianjianh.dto.req.MerchantLoginReq;
 import com.miyvtianjianh.dto.req.ServiceMessageSendReq;
@@ -18,6 +20,7 @@ import com.miyvtianjianh.dto.resp.AdminConversationResp;
 import com.miyvtianjianh.dto.resp.AdminCustomerResp;
 import com.miyvtianjianh.dto.resp.AdminDashboardResp;
 import com.miyvtianjianh.dto.resp.AdminProductResp;
+import com.miyvtianjianh.dto.resp.AdminProfileResp;
 import com.miyvtianjianh.dto.resp.AdminStatsResp;
 import com.miyvtianjianh.dto.resp.MerchantLoginResp;
 import com.miyvtianjianh.dto.resp.OrderDetailResp;
@@ -44,6 +47,29 @@ public class AdminController {
     @PostMapping("/auth/login")
     public ApiResponse<MerchantLoginResp> login(@Valid @RequestBody MerchantLoginReq req) {
         return ApiResponse.ok(adminService.login(req));
+    }
+
+    @PostMapping("/auth/logout")
+    public ApiResponse<Void> logout(@RequestHeader(value = "Authorization", required = false) String header) {
+        String token = header != null && header.startsWith("Bearer ") ? header.substring(7) : null;
+        adminService.logout(token);
+        return ApiResponse.ok(null);
+    }
+
+    @GetMapping("/me")
+    public ApiResponse<AdminProfileResp> me() {
+        return ApiResponse.ok(adminService.getProfile(getUserId()));
+    }
+
+    @PutMapping("/me")
+    public ApiResponse<AdminProfileResp> updateMe(@Valid @RequestBody AdminProfileUpdateReq req) {
+        return ApiResponse.ok(adminService.updateProfile(getUserId(), req.getRealName()));
+    }
+
+    @PutMapping("/me/password")
+    public ApiResponse<Void> updatePassword(@Valid @RequestBody AdminPasswordUpdateReq req) {
+        adminService.updatePassword(getUserId(), req.getOldPassword(), req.getNewPassword());
+        return ApiResponse.ok(null);
     }
 
     @GetMapping("/dashboard")
@@ -262,5 +288,11 @@ public class AdminController {
         Long shopId = UserContext.getShopId();
         if (shopId == null) throw new BusinessException(ErrorCode.UNAUTHORIZED);
         return shopId;
+    }
+
+    private Long getUserId() {
+        Long userId = UserContext.getUserId();
+        if (userId == null) throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        return userId;
     }
 }

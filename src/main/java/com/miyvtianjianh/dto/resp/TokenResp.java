@@ -8,4 +8,10 @@ public class TokenResp {
     private String refreshToken;
     private Long expiresIn;
     private String tokenType = "Bearer";
+    private String adminAccessToken;
+    private Long adminUserId;
+    private Long adminShopId;
+    private String adminUsername;
+    private String adminRealName;
+    private String adminRole;
 }

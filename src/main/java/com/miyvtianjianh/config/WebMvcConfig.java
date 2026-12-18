@@ -27,6 +27,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
             "/api/v1/refunds/**",
             "/api/v1/addresses/**",
             "/api/v1/coupons/mine",
+            "/api/v1/coupons/expired",
             "/api/v1/coupons/**/claim",
             "/api/v1/comments/**",
             "/api/v1/service-messages/**",

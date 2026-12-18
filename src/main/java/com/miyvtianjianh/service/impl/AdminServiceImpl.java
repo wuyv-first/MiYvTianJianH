@@ -15,6 +15,7 @@ import com.miyvtianjianh.dto.resp.AdminCouponResp;
 import com.miyvtianjianh.dto.resp.AdminCustomerResp;
 import com.miyvtianjianh.dto.resp.AdminDashboardResp;
 import com.miyvtianjianh.dto.resp.AdminProductResp;
+import com.miyvtianjianh.dto.resp.AdminProfileResp;
 import com.miyvtianjianh.dto.resp.AdminStatsResp;
 import com.miyvtianjianh.dto.resp.MerchantLoginResp;
 import com.miyvtianjianh.dto.resp.OrderDetailResp;
@@ -90,7 +91,11 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public MerchantLoginResp login(MerchantLoginReq req) {
-        MerchantUser u = merchantUserMapper.selectByUsername(req.getUsername());
+        String username = req.getUsername() == null ? "" : req.getUsername().trim();
+        if (username.isEmpty()) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "用户名或密码错误");
+        }
+        MerchantUser u = merchantUserMapper.selectByUsername(username);
         if (u == null || u.getStatus() != 1) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "用户名或密码错误");
         }
@@ -102,7 +107,7 @@ public class AdminServiceImpl implements AdminService {
 
         String token = "MADMIN_" + UUID.randomUUID().toString().replace("-", "");
         redis.opsForValue().set("admin:token:" + token,
-                u.getId() + ":" + u.getShopId(), 7, TimeUnit.DAYS);
+                u.getId() + ":" + u.getShopId() + ":" + u.getRole(), 7, TimeUnit.DAYS);
 
         MerchantLoginResp resp = new MerchantLoginResp();
         resp.setUserId(u.getId());
@@ -112,6 +117,68 @@ public class AdminServiceImpl implements AdminService {
         resp.setRole(u.getRole());
         resp.setAccessToken(token);
         resp.setExpiresIn(7L * 24 * 60 * 60);
+        return resp;
+    }
+
+    @Override
+    public AdminProfileResp getProfile(Long userId) {
+        MerchantUser u = merchantUserMapper.selectById(userId);
+        if (u == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        return toProfileResp(u);
+    }
+
+    @Override
+    public AdminProfileResp updateProfile(Long userId, String realName) {
+        MerchantUser u = merchantUserMapper.selectById(userId);
+        if (u == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        String name = realName == null ? "" : realName.trim();
+        if (name.isEmpty()) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "姓名不能为空");
+        }
+        merchantUserMapper.updateProfile(userId, name);
+        u.setRealName(name);
+        return toProfileResp(u);
+    }
+
+    @Override
+    public void updatePassword(Long userId, String oldPassword, String newPassword) {
+        MerchantUser u = merchantUserMapper.selectById(userId);
+        if (u == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        String oldHashed = DigestUtils.md5DigestAsHex((oldPassword + ADMIN_PWD_SALT).getBytes(StandardCharsets.UTF_8));
+        if (!oldHashed.equals(u.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "原密码不正确");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "新密码长度不能少于6位");
+        }
+        String newHashed = DigestUtils.md5DigestAsHex((newPassword + ADMIN_PWD_SALT).getBytes(StandardCharsets.UTF_8));
+        merchantUserMapper.updatePassword(userId, newHashed);
+    }
+
+    @Override
+    public void logout(String token) {
+        if (token == null || !token.startsWith("MADMIN_")) {
+            return;
+        }
+        redis.delete("admin:token:" + token);
+    }
+
+    private AdminProfileResp toProfileResp(MerchantUser u) {
+        AdminProfileResp resp = new AdminProfileResp();
+        resp.setUserId(u.getId());
+        resp.setShopId(u.getShopId());
+        resp.setUsername(u.getUsername());
+        resp.setRealName(u.getRealName());
+        resp.setRole(u.getRole());
+        resp.setStatus(u.getStatus());
+        resp.setLastLoginTime(u.getLastLoginTime());
+        resp.setCreatedTime(u.getCreatedTime());
         return resp;
     }
 

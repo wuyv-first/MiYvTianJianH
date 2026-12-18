@@ -7,7 +7,9 @@ import com.miyvtianjianh.dto.req.LoginReq;
 import com.miyvtianjianh.dto.req.RefreshTokenReq;
 import com.miyvtianjianh.dto.req.SendSmsReq;
 import com.miyvtianjianh.dto.resp.TokenResp;
+import com.miyvtianjianh.entity.MerchantUser;
 import com.miyvtianjianh.entity.User;
+import com.miyvtianjianh.mapper.MerchantUserMapper;
 import com.miyvtianjianh.mapper.UserMapper;
 import com.miyvtianjianh.security.JwtUtil;
 import com.miyvtianjianh.security.TerminalType;
@@ -30,9 +32,12 @@ public class AuthServiceImpl implements AuthService {
     private static final String SMS_CODE_PREFIX = "sms:code:";
     private static final String SMS_SENT_PREFIX = "sms:sent:";
     private static final String REFRESH_TOKEN_PREFIX = "refresh:token:";
+    private static final String ADMIN_TOKEN_PREFIX = "admin:token:";
+    private static final String ROLE_OWNER = "OWNER";
 
     private final StringRedisTemplate redisTemplate;
     private final UserMapper userMapper;
+    private final MerchantUserMapper merchantUserMapper;
     private final JwtUtil jwtUtil;
     private final IdGenerator idGenerator;
 
@@ -90,6 +95,22 @@ public class AuthServiceImpl implements AuthService {
         resp.setAccessToken(accessToken);
         resp.setRefreshToken(refreshToken);
         resp.setExpiresIn(jwtUtil.getAccessExpireSec());
+
+        MerchantUser merchant = merchantUserMapper.selectByUsername(phone);
+        if (merchant != null && merchant.getStatus() != null && merchant.getStatus() == 1
+                && ROLE_OWNER.equals(merchant.getRole())) {
+            String adminToken = "MADMIN_" + UUID.randomUUID().toString().replace("-", "");
+            redisTemplate.opsForValue().set(ADMIN_TOKEN_PREFIX + adminToken,
+                    merchant.getId() + ":" + merchant.getShopId() + ":" + merchant.getRole(),
+                    7, TimeUnit.DAYS);
+            merchantUserMapper.updateLastLoginTime(merchant.getId());
+            resp.setAdminAccessToken(adminToken);
+            resp.setAdminUserId(merchant.getId());
+            resp.setAdminShopId(merchant.getShopId());
+            resp.setAdminUsername(merchant.getUsername());
+            resp.setAdminRealName(merchant.getRealName());
+            resp.setAdminRole(merchant.getRole());
+        }
         return resp;
     }
 

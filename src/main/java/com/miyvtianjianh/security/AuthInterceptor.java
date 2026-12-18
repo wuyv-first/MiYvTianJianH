@@ -3,6 +3,8 @@ package com.miyvtianjianh.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.miyvtianjianh.common.ApiResponse;
 import com.miyvtianjianh.common.ErrorCode;
+import com.miyvtianjianh.entity.MerchantUser;
+import com.miyvtianjianh.mapper.MerchantUserMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +23,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
     private final StringRedisTemplate redis;
+    private final MerchantUserMapper merchantUserMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -42,6 +45,18 @@ public class AuthInterceptor implements HandlerInterceptor {
         return handleUserToken(token, request, response);
     }
 
+    private static final String ROLE_OWNER = "OWNER";
+
+    private static final String[] STAFF_ALLOWED = {
+            "/api/v1/admin/me",
+            "/api/v1/admin/me/password",
+            "/api/v1/admin/dashboard",
+            "/api/v1/admin/orders",
+            "/api/v1/admin/refunds",
+            "/api/v1/admin/comments",
+            "/api/v1/admin/messages",
+    };
+
     private boolean handleAdminToken(String token, HttpServletRequest request, HttpServletResponse response) throws Exception {
         String raw = redis.opsForValue().get("admin:token:" + token);
         if (raw == null) {
@@ -49,10 +64,28 @@ public class AuthInterceptor implements HandlerInterceptor {
             return false;
         }
         String[] parts = raw.split(":");
-        UserContext.setUserId(Long.valueOf(parts[0]));
+        Long merchantId = Long.valueOf(parts[0]);
+        MerchantUser merchant = merchantUserMapper.selectById(merchantId);
+        if (merchant == null || merchant.getStatus() == null || merchant.getStatus() != 1) {
+            redis.delete("admin:token:" + token);
+            writeError(response, ErrorCode.UNAUTHORIZED);
+            return false;
+        }
+        if (!ROLE_OWNER.equals(merchant.getRole()) && !isStaffAllowed(request.getRequestURI())) {
+            writeError(response, ErrorCode.ROLE_FORBIDDEN);
+            return false;
+        }
+        UserContext.setUserId(merchantId);
         UserContext.setShopId(Long.valueOf(parts[1]));
         UserContext.setAdmin(true);
         return true;
+    }
+
+    private boolean isStaffAllowed(String uri) {
+        for (String prefix : STAFF_ALLOWED) {
+            if (uri.equals(prefix) || uri.startsWith(prefix + "/")) return true;
+        }
+        return false;
     }
 
     private boolean handleUserToken(String token, HttpServletRequest request, HttpServletResponse response) throws Exception {

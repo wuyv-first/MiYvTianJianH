@@ -4,6 +4,7 @@ import com.miyvtianjianh.common.PageResult;
 import com.miyvtianjianh.dto.req.AdminOrderQueryReq;
 import com.miyvtianjianh.dto.req.MerchantLoginReq;
 import com.miyvtianjianh.dto.resp.AdminDashboardResp;
+import com.miyvtianjianh.dto.resp.AdminProfileResp;
 import com.miyvtianjianh.dto.resp.MerchantLoginResp;
 import com.miyvtianjianh.dto.resp.OrderDetailResp;
 import com.miyvtianjianh.dto.resp.OrderListItemResp;
@@ -11,6 +12,14 @@ import com.miyvtianjianh.dto.resp.OrderListItemResp;
 public interface AdminService {
 
     MerchantLoginResp login(MerchantLoginReq req);
+
+    AdminProfileResp getProfile(Long userId);
+
+    AdminProfileResp updateProfile(Long userId, String realName);
+
+    void updatePassword(Long userId, String oldPassword, String newPassword);
+
+    void logout(String token);
 
     AdminDashboardResp dashboard(Long shopId);
 

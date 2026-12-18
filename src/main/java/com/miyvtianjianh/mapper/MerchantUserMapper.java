@@ -14,4 +14,8 @@ public interface MerchantUserMapper {
     MerchantUser selectByShopAndUser(@Param("shopId") Long shopId, @Param("userId") Long userId);
 
     int updateLastLoginTime(@Param("id") Long id);
+
+    int updateProfile(@Param("id") Long id, @Param("realName") String realName);
+
+    int updatePassword(@Param("id") Long id, @Param("passwordHash") String passwordHash);
 }

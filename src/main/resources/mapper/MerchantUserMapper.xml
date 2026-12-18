@@ -35,4 +35,18 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updateProfile">
+        UPDATE t_merchant_user
+        SET real_name = #{realName},
+            updated_time = NOW(3)
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updatePassword">
+        UPDATE t_merchant_user
+        SET password_hash = #{passwordHash},
+            updated_time = NOW(3)
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
 </mapper>
