@@ -28,10 +28,9 @@ public interface ProductMapper {
     Product selectByIdAndShop(@Param("id") Long id, @Param("shopId") Long shopId);
 
     @Select("<script>" +
-            "SELECT DISTINCT p.* FROM t_product p " +
-            "<if test='categoryId != null'>LEFT JOIN t_product_category pc ON pc.product_id = p.id</if> " +
+            "SELECT p.* FROM t_product p " +
             "WHERE p.shop_id = #{shopId} AND p.status = 1 AND p.deleted = 0 " +
-            "<if test='categoryId != null'>AND (p.category_id = #{categoryId} OR pc.category_id = #{categoryId})</if> " +
+            "<if test='categoryId != null'>AND p.category_id = #{categoryId}</if> " +
             "<if test='keyword != null and keyword != \"\"'>AND p.name LIKE CONCAT('%',#{keyword},'%')</if> " +
             "<if test='emotionTag != null and emotionTag != \"\"'>AND FIND_IN_SET(#{emotionTag}, p.emotion_tags)</if> " +
             "ORDER BY p.id DESC LIMIT #{offset}, #{pageSize}</script>")
@@ -43,10 +42,9 @@ public interface ProductMapper {
                            @Param("pageSize") int pageSize);
 
     @Select("<script>" +
-            "SELECT COUNT(DISTINCT p.id) FROM t_product p " +
-            "<if test='categoryId != null'>LEFT JOIN t_product_category pc ON pc.product_id = p.id</if> " +
+            "SELECT COUNT(p.id) FROM t_product p " +
             "WHERE p.shop_id = #{shopId} AND p.status = 1 AND p.deleted = 0 " +
-            "<if test='categoryId != null'>AND (p.category_id = #{categoryId} OR pc.category_id = #{categoryId})</if> " +
+            "<if test='categoryId != null'>AND p.category_id = #{categoryId}</if> " +
             "<if test='keyword != null and keyword != \"\"'>AND p.name LIKE CONCAT('%',#{keyword},'%')</if> " +
             "<if test='emotionTag != null and emotionTag != \"\"'>AND FIND_IN_SET(#{emotionTag}, p.emotion_tags)</if></script>")
     long countPage(@Param("shopId") Long shopId,

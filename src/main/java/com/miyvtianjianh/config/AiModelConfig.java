@@ -2,7 +2,9 @@ package com.miyvtianjianh.config;
 
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -36,6 +38,18 @@ public class AiModelConfig {
     @Value("${ai.chat.timeout-seconds}")
     private Long timeoutSeconds;
 
+    @Value("${ai.embedding.base-url:http://localhost:11434/v1}")
+    private String embeddingBaseUrl;
+
+    @Value("${ai.embedding.model-name:qwen3-embedding:0.6b}")
+    private String embeddingModelName;
+
+    @Value("${ai.embedding.timeout-seconds:30}")
+    private Long embeddingTimeoutSeconds;
+
+    @Value("${ai.embedding.max-retries:1}")
+    private Integer embeddingMaxRetries;
+
     @Bean
     public StreamingChatModel streamingChatModel() {
         return OpenAiStreamingChatModel.builder()
@@ -59,6 +73,19 @@ public class AiModelConfig {
                 .temperature(0.3)
                 .maxTokens(600)
                 .timeout(Duration.ofSeconds(30))
+                .logRequests(false)
+                .logResponses(false)
+                .build();
+    }
+
+    @Bean
+    public EmbeddingModel embeddingModel() {
+        return OpenAiEmbeddingModel.builder()
+                .baseUrl(embeddingBaseUrl)
+                .apiKey("ollama")
+                .modelName(embeddingModelName)
+                .timeout(Duration.ofSeconds(embeddingTimeoutSeconds))
+                .maxRetries(embeddingMaxRetries)
                 .logRequests(false)
                 .logResponses(false)
                 .build();

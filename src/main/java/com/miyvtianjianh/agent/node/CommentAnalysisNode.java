@@ -1,12 +1,12 @@
 package com.miyvtianjianh.agent.node;
 
 import com.miyvtianjianh.agent.MiyuGraphState;
+import com.miyvtianjianh.entity.CommentVectorRow;
 import com.miyvtianjianh.entity.Product;
-import com.miyvtianjianh.entity.ProductComment;
 import com.miyvtianjianh.entity.Shop;
-import com.miyvtianjianh.mapper.CommentMapper;
 import com.miyvtianjianh.mapper.ProductMapper;
 import com.miyvtianjianh.mapper.ShopMapper;
+import com.miyvtianjianh.service.impl.CommentVectorService;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
@@ -17,8 +17,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -35,6 +37,11 @@ public class CommentAnalysisNode implements AsyncNodeAction<MiyuGraphState> {
             2. 指出评论里提到的缺点或需要注意的地方，评论没提到就明确说「评论中未提及」；
             3. 结合用户的问题给出明确的选购建议：推荐还是不推荐、更适合什么样的人，
                如果用户在对比两款，就说明各自适合的场景。
+            关于商品名称的硬性规则：
+            - 提到任何商品时，必须逐字使用【商品信息】中列出的商品名，一个字都不能改；
+            - 评论片段里的商品名是顾客的口语叫法，可能与正式商品名不同（例如把「拿铁」说成「奶茶」、
+              把「冰沙」说成「沙冰」），这些口语叫法绝不能当作商品名使用；
+            - 【商品信息】中没有出现的商品，一律不得提及。
             严禁编造评论或商品信息中不存在的商品名、口味、价格和数据。
             输出纯文本，不要使用 Markdown 标题，总长度不超过 220 字。
             """;
@@ -45,22 +52,22 @@ public class CommentAnalysisNode implements AsyncNodeAction<MiyuGraphState> {
 
     private static final int HOT_DIGEST_LIMIT = 5;
 
-    private final CommentMapper commentMapper;
     private final ProductMapper productMapper;
     private final ShopMapper shopMapper;
     private final ChatModel chatModel;
+    private final CommentVectorService vectorService;
 
     @Value("${ai.comment.sample-size:30}")
     private int sampleSize;
 
-    public CommentAnalysisNode(CommentMapper commentMapper,
-                               ProductMapper productMapper,
+    public CommentAnalysisNode(ProductMapper productMapper,
                                ShopMapper shopMapper,
-                               ChatModel chatModel) {
-        this.commentMapper = commentMapper;
+                               ChatModel chatModel,
+                               CommentVectorService vectorService) {
         this.productMapper = productMapper;
         this.shopMapper = shopMapper;
         this.chatModel = chatModel;
+        this.vectorService = vectorService;
     }
 
     @Override
@@ -87,8 +94,18 @@ public class CommentAnalysisNode implements AsyncNodeAction<MiyuGraphState> {
                 ? candidates.stream().limit(HOT_DIGEST_LIMIT).toList()
                 : mentioned;
 
-        String productDigest = buildProductDigest(focus);
-        String commentDigest = buildCommentDigest(shop.getId(), mentioned, candidates);
+        CommentDigest comment = buildCommentDigest(shop.getId(), mentioned, candidates, userInput);
+
+        List<Product> digestProducts = new ArrayList<>(focus);
+        Set<Long> digestIds = focus.stream().map(Product::getId).collect(Collectors.toSet());
+        for (Product p : candidates) {
+            if (comment.productIds().contains(p.getId()) && digestIds.add(p.getId())) {
+                digestProducts.add(p);
+            }
+        }
+
+        String productDigest = buildProductDigest(digestProducts);
+        String commentDigest = comment.text();
 
         if (productDigest.isBlank() && commentDigest.isBlank()) {
             return "本店暂无已公开的评论数据，建议以到店实际体验为准。";
@@ -146,27 +163,55 @@ public class CommentAnalysisNode implements AsyncNodeAction<MiyuGraphState> {
                 .collect(Collectors.joining("\n"));
     }
 
-    private String buildCommentDigest(Long shopId, List<Product> mentioned, List<Product> candidates) {
-        List<ProductComment> comments = new ArrayList<>();
-        if (!mentioned.isEmpty()) {
-            for (Product p : mentioned) {
-                List<ProductComment> one = commentMapper.listPage(null, p.getId(), 0, sampleSize);
-                if (one != null) comments.addAll(one);
-            }
-        }
-        if (comments.isEmpty()) {
-            comments = commentMapper.listByShop(shopId, 1, null, null, 0, sampleSize);
-        }
-        if (comments == null || comments.isEmpty()) return "";
+    private record CommentDigest(String text, Set<Long> productIds) {
+    }
 
+    private CommentDigest buildCommentDigest(Long shopId, List<Product> mentioned, List<Product> candidates, String userInput) {
+        List<String> lines = new ArrayList<>();
         Map<Long, String> names = candidates.stream()
                 .collect(Collectors.toMap(Product::getId, Product::getName, (a, b) -> a));
 
-        return comments.stream()
+        List<CommentVectorRow> picked;
+        if (mentioned.isEmpty()) {
+            picked = vectorService.search(userInput, null, shopId, sampleSize);
+        } else {
+            picked = vectorService.searchMany(userInput,
+                    mentioned.stream().map(Product::getId).toList(), shopId, sampleSize);
+        }
+        if (picked.isEmpty()) {
+            picked = vectorService.search(userInput, null, shopId, sampleSize);
+        }
+        if (picked.isEmpty()) {
+            return new CommentDigest("", Set.of());
+        }
+
+        Set<Long> seenIds = new HashSet<>();
+        List<CommentVectorRow> filtered = picked.stream()
                 .filter(c -> isMeaningful(c.getContent()))
-                .map(c -> "★" + c.getStar() + " " + names.getOrDefault(c.getProductId(), "该商品")
-                        + "：" + trim(c.getContent(), 60))
-                .collect(Collectors.joining("\n"));
+                .filter(c -> c.getId() == null || seenIds.add(c.getId()))
+                .collect(Collectors.toList());
+        if (filtered.isEmpty()) return new CommentDigest("", Set.of());
+
+        CommentVectorService.Sentiment sentiment = vectorService.detectSentiment(userInput);
+        if (sentiment != CommentVectorService.Sentiment.ALL) {
+            lines.add("（用户关注方向：" + sentimentLabel(sentiment) + "）");
+        }
+        Set<Long> productIds = new HashSet<>();
+        for (CommentVectorRow c : filtered) {
+            if (c.getProductId() != null) productIds.add(c.getProductId());
+            lines.add("★" + c.getStar() + " " + names.getOrDefault(c.getProductId(), "该商品")
+                    + "：" + trim(c.getContent(), 60));
+        }
+        return new CommentDigest(String.join("\n", lines), productIds);
+    }
+
+    private static String sentimentLabel(CommentVectorService.Sentiment sentiment) {
+        return switch (sentiment) {
+            case POSITIVE -> "好评、优点";
+            case NEGATIVE -> "差评、问题与踩雷点";
+            case NEUTRAL -> "中性评价、平平无奇之处";
+            default -> "整体反馈";
+        };
     }
 
     private static boolean isMeaningful(String content) {

@@ -29,6 +29,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ChatServiceImpl implements ChatService {
 
+    private static final int LAST_MESSAGE_MAX_LEN = 190;
+
     private final ChatSessionMapper sessionMapper;
     private final ChatMessageMapper messageMapper;
     private final IdGenerator idGenerator;
@@ -259,7 +261,7 @@ public class ChatServiceImpl implements ChatService {
 
         session.setLastSeq(nextSeq);
         session.setMessageCount((session.getMessageCount() == null ? 0 : session.getMessageCount()) + 1);
-        session.setLastMessage(content);
+        session.setLastMessage(summarize(content, LAST_MESSAGE_MAX_LEN));
         session.setLastMessageTime(LocalDateTime.now());
         sessionMapper.update(session);
         return m;
@@ -283,11 +285,18 @@ public class ChatServiceImpl implements ChatService {
 
         session.setLastSeq(seq);
         session.setMessageCount((session.getMessageCount() == null ? 0 : session.getMessageCount()) + 1);
-        session.setLastMessage(text);
+        session.setLastMessage(summarize(text, LAST_MESSAGE_MAX_LEN));
         session.setLastMessageTime(LocalDateTime.now());
         sessionMapper.update(session);
         return m;
     }
 
+    private static String summarize(String text, int maxCodePoints) {
+        if (text == null || text.isBlank()) return "";
+        String flat = text.replaceAll("\\s+", " ").trim();
+        if (flat.codePointCount(0, flat.length()) <= maxCodePoints) return flat;
+        int end = flat.offsetByCodePoints(0, maxCodePoints - 1);
+        return flat.substring(0, end) + "…";
+    }
 
 }

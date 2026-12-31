@@ -41,6 +41,7 @@ public class CommentServiceImpl implements CommentService {
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
     private final IdGenerator idGenerator;
+    private final CommentVectorService vectorService;
 
     @Override
     public PageResult<ProductComment> list(CommentQueryReq req) {
@@ -161,6 +162,7 @@ public class CommentServiceImpl implements CommentService {
 
         commentMapper.insert(comment);
         orderItemMapper.updateCommentStatus(item.getId(), 1, comment.getId());
+        vectorService.indexAfterCommit(comment.getId(), comment.getContent());
         comment.setLiked(false);
         comment.setAppends(Collections.emptyList());
         return comment;

@@ -1,6 +1,7 @@
 package com.miyvtianjianh.mapper;
 
 import com.miyvtianjianh.entity.CommentAppend;
+import com.miyvtianjianh.entity.CommentVectorRow;
 import com.miyvtianjianh.entity.ProductComment;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
@@ -130,4 +131,33 @@ public interface CommentMapper {
     @Select("<script>SELECT comment_id FROM t_product_comment_like WHERE user_id = #{userId} " +
             "AND comment_id IN <foreach collection='commentIds' item='cid' open='(' separator=',' close=')'>#{cid}</foreach></script>")
     List<Long> listLikedCommentIds(@Param("userId") Long userId, @Param("commentIds") List<Long> commentIds);
+
+    @Select("<script>SELECT c.id, c.product_id, c.star, c.content, c.emotion_tag, c.like_count, c.embedding " +
+            "FROM t_product_comment c " +
+            "WHERE c.status = 1 AND c.deleted = 0 " +
+            "<if test='productId != null'>AND c.product_id = #{productId}</if> " +
+            "<if test='shopId != null'>AND c.shop_id = #{shopId}</if> " +
+            "<if test='minStar != null'>AND c.star &gt;= #{minStar}</if> " +
+            "<if test='maxStar != null'>AND c.star &lt;= #{maxStar}</if> " +
+            "LIMIT #{limit}</script>")
+    List<CommentVectorRow> listVectorCandidates(@Param("productId") Long productId,
+                                                @Param("shopId") Long shopId,
+                                                @Param("minStar") Integer minStar,
+                                                @Param("maxStar") Integer maxStar,
+                                                @Param("limit") int limit);
+
+    @Update("UPDATE t_product_comment SET embedding = #{embedding}, embedding_model = #{model}, " +
+            "embedding_time = NOW(3) WHERE id = #{id} AND deleted = 0")
+    int updateEmbedding(@Param("id") Long id, @Param("embedding") byte[] embedding, @Param("model") String model);
+
+    @Select("SELECT c.id, c.product_id, c.star, c.content, c.emotion_tag " +
+            "FROM t_product_comment c " +
+            "WHERE c.status = 1 AND c.deleted = 0 AND c.embedding_time IS NULL " +
+            "AND CHAR_LENGTH(c.content) >= 6 " +
+            "ORDER BY c.id ASC LIMIT #{limit}")
+    List<CommentVectorRow> listPendingEmbedding(@Param("limit") int limit);
+
+    @Select("SELECT COUNT(*) FROM t_product_comment WHERE status = 1 AND deleted = 0 " +
+            "AND embedding_time IS NULL AND CHAR_LENGTH(content) >= 6")
+    long countPendingEmbedding();
 }
