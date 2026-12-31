@@ -18,6 +18,7 @@ public class MiyuGraphState extends AgentState {
     public static final String KEY_MEMORY_CONTEXT = "memory_context";
     public static final String KEY_ROUTE = "route";
     public static final String KEY_COMMENT_ANALYSIS = "comment_analysis";
+    public static final String KEY_PRODUCT_CONTEXT = "product_context";
     public static final String KEY_FINAL_TEXT = "final_text";
 
     public static final String ROUTE_CHAT = "CHAT";
@@ -31,6 +32,7 @@ public class MiyuGraphState extends AgentState {
             KEY_MEMORY_CONTEXT, Channels.base(() -> ""),
             KEY_ROUTE, Channels.base(() -> ROUTE_CHAT),
             KEY_COMMENT_ANALYSIS, Channels.base(() -> ""),
+            KEY_PRODUCT_CONTEXT, Channels.base(() -> ""),
             KEY_FINAL_TEXT, Channels.base(() -> "")
     );
 
@@ -60,6 +62,10 @@ public class MiyuGraphState extends AgentState {
 
     public String commentAnalysis() {
         return this.<String>value(KEY_COMMENT_ANALYSIS).orElse("");
+    }
+
+    public String productContext() {
+        return this.<String>value(KEY_PRODUCT_CONTEXT).orElse("");
     }
 
     public String finalText() {

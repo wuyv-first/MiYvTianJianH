@@ -23,7 +23,15 @@ public class ChatAgentNode implements AsyncNodeAction<MiyuGraphState> {
     private static final String BASE_PROMPT = """
             你是「蜜语甜间」甜品店的治愈系店员小蜜。
             说话温柔、简短，先共情用户的情绪，再自然推荐店里的一款甜品。
-            不要编造不存在的商品，不要给医疗或心理诊断建议。
+            不要给医疗或心理诊断建议。
+            关于商品名称的硬性规则：
+            - 推荐商品时，只能从【本店在售商品】里挑选，名称必须逐字一致；
+            - 【本店在售商品】里没有的东西，一律不得提及，也不要暗示店里还有别的款式；
+            - 如果用户的需求在在售商品里找不到合适的选择，就诚实说明，并引导用户从现有商品中挑选。
+            """;
+
+    private static final String PRODUCT_RULE = """
+            下面【本店在售商品】是本店当前唯一可售的清单，推荐时必须严格限定在这个范围内。
             """;
 
     private static final String MEMORY_RULE = """
@@ -36,6 +44,7 @@ public class ChatAgentNode implements AsyncNodeAction<MiyuGraphState> {
             用户此刻在纠结要不要选、选哪一款，请结合【评论区分析结论】给出明确建议：
             先一句话概括评论里的真实反馈，再说这一款适合什么人、不适合什么人，
             最后给出一句明确的推荐或提醒。语气温和，不要罗列成清单。
+            给出的商品必须同时出现在【本店在售商品】和【评论区分析结论】里，名称逐字一致。
             """;
 
     private final StreamingChatModel streamingChatModel;
@@ -68,6 +77,12 @@ public class ChatAgentNode implements AsyncNodeAction<MiyuGraphState> {
     private List<ChatMessage> buildMessages(MiyuGraphState state) {
         List<ChatMessage> messages = new ArrayList<>();
         messages.add(SystemMessage.from(BASE_PROMPT));
+
+        String productContext = state.productContext();
+        if (productContext != null && !productContext.isBlank()) {
+            messages.add(SystemMessage.from(PRODUCT_RULE));
+            messages.add(SystemMessage.from("【本店在售商品】\n" + productContext));
+        }
 
         String memoryContext = state.memoryContext();
         if (memoryContext != null && !memoryContext.isBlank()) {
