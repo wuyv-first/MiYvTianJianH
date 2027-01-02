@@ -54,4 +54,51 @@
         WHERE id = #{id}
     </update>
 
+    <select id="sumPaidAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(o.pay_amount - COALESCE(o.refunded_amount, 0)), 0)
+        FROM t_order_info o
+        WHERE o.user_id = #{userId}
+          AND o.deleted = 0
+          AND o.status IN ('PAID','DELIVERING','COMPLETED')
+    </select>
+
+    <select id="listProductConsumption" resultType="com.miyvtianjianh.dto.resp.ProductConsumptionResp">
+        SELECT i.product_id           AS productId,
+               MAX(i.product_name)    AS productName,
+               MAX(i.product_image)   AS productImage,
+               COALESCE(SUM(CASE WHEN COALESCE(o.refunded_amount, 0) >= o.pay_amount THEN 0
+                            ELSE i.quantity END), 0) AS totalQuantity,
+               COALESCE(SUM(CASE WHEN o.pay_amount > 0
+                            THEN i.subtotal * (o.pay_amount - COALESCE(o.refunded_amount, 0)) / o.pay_amount
+                            ELSE i.subtotal END), 0) AS totalAmount
+        FROM t_order_item i
+        JOIN t_order_info o ON o.id = i.order_id
+        WHERE i.user_id = #{userId}
+          AND o.deleted = 0
+          AND o.status IN ('PAID','DELIVERING','COMPLETED')
+        GROUP BY i.product_id
+        HAVING totalQuantity > 0 OR totalAmount > 0
+        ORDER BY totalAmount DESC
+    </select>
+
+    <select id="listDailyItems" resultType="com.miyvtianjianh.dto.resp.DailyItemRow">
+        SELECT DATE_FORMAT(COALESCE(o.pay_time, o.created_time), '%Y-%m-%d') AS date,
+               i.product_id           AS productId,
+               MAX(i.product_name)    AS productName,
+               MAX(i.product_image)   AS productImage,
+               COALESCE(SUM(CASE WHEN COALESCE(o.refunded_amount, 0) >= o.pay_amount THEN 0
+                            ELSE i.quantity END), 0) AS quantity,
+               COALESCE(SUM(CASE WHEN o.pay_amount > 0
+                            THEN i.subtotal * (o.pay_amount - COALESCE(o.refunded_amount, 0)) / o.pay_amount
+                            ELSE i.subtotal END), 0) AS amount
+        FROM t_order_item i
+        JOIN t_order_info o ON o.id = i.order_id
+        WHERE i.user_id = #{userId}
+          AND o.deleted = 0
+          AND o.status IN ('PAID','DELIVERING','COMPLETED')
+        GROUP BY date, i.product_id
+        HAVING quantity > 0 OR amount > 0
+        ORDER BY date DESC, amount DESC
+    </select>
+
 </mapper>
